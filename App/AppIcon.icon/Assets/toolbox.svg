@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Lid -->
+  <path d="M282 420 H742 a80 80 0 0 1 80 80 V520 H202 V500 a80 80 0 0 1 80 -80 Z" fill="#FFFFFF"/>
+  <!-- Body -->
+  <path d="M202 552 H822 V718 a84 84 0 0 1 -84 84 H286 a84 84 0 0 1 -84 -84 Z" fill="#FFFFFF"/>
+</svg>

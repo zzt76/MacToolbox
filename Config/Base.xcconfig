@@ -1,0 +1,18 @@
+// Settings shared by every target.
+// Your own Apple team goes in Local.xcconfig, which
+// `make project` creates and git ignores.
+
+BUNDLE_PREFIX = io.github.zzt76
+MARKETING_VERSION = 0.1.0
+// `make build` replaces these with the date and time and the git commit, so
+// every build can be told apart. Builds from Xcode keep these.
+CURRENT_PROJECT_VERSION = 1
+MTB_COMMIT = dev
+
+// Without a team, builds are signed for this Mac only ("ad hoc"), and macOS
+// asks for permissions again after each build.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

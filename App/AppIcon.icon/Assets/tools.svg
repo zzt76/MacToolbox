@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <mask id="jaw">
+      <rect width="1024" height="1024" fill="#FFFFFF"/>
+      <rect x="664" y="120" width="52" height="140" rx="12" fill="#000000"/>
+    </mask>
+  </defs>
+  <!-- Screwdriver handle, leaning left -->
+  <g transform="rotate(-14 352 330)">
+    <rect x="312" y="196" width="80" height="250" rx="34" fill="#FFFFFF"/>
+    <rect x="330" y="230" width="12" height="150" rx="6" fill="#FFFFFF" opacity="0.55"/>
+    <rect x="362" y="230" width="12" height="150" rx="6" fill="#FFFFFF" opacity="0.55"/>
+  </g>
+  <!-- Wrench, leaning right -->
+  <g transform="rotate(14 690 330)" mask="url(#jaw)">
+    <rect x="664" y="250" width="52" height="200" rx="22" fill="#FFFFFF"/>
+    <circle cx="690" cy="236" r="74" fill="#FFFFFF"/>
+  </g>
+</svg>

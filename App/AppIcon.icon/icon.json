@@ -1,0 +1,41 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "display-p3:0.25490,0.56471,1.00000,1.00000",
+      "display-p3:0.17647,0.25490,0.85098,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "latch.svg",
+          "name": "latch"
+        },
+        {
+          "glass": true,
+          "image-name": "toolbox.svg",
+          "name": "toolbox"
+        },
+        {
+          "glass": true,
+          "image-name": "tools.svg",
+          "name": "tools",
+          "opacity": 0.85
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.4
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}
