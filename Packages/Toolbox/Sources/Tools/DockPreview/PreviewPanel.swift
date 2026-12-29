@@ -27,8 +27,9 @@ final class PreviewPanel: NSPanel {
     init<Content: View>(content: Content) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                    backing: .buffered, defer: true)
+        // Above the Dock (level 20), so the Dock's name label stays under the
+        // preview. Not `isFloatingPanel`: setting it drops the level to 3.
         level = .popUpMenu
-        isFloatingPanel = true
         hidesOnDeactivate = false
         isOpaque = false
         backgroundColor = .clear

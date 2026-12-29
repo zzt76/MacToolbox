@@ -3,10 +3,12 @@ import Foundation
 
 /// Window pictures straight from the window server, without ScreenCaptureKit.
 ///
-/// Not in public headers. Other window switchers use it. It still needs the
-/// Screen Recording permission, but may not show macOS's screen recording
-/// indicator. Apple can change or remove it in any update, so callers fall
-/// back to ScreenCaptureKit when it returns nothing.
+/// Not in public headers. Other window switchers use it. It needs the
+/// Screen Recording permission and, on macOS 27, turns on the screen
+/// recording indicator like ScreenCaptureKit does; it's kept because it's
+/// fast and works for covered and minimized windows. Apple can change or
+/// remove it in any update, so callers fall back to ScreenCaptureKit when
+/// it returns nothing.
 enum PrivateCapture {
     /// Options for CGSHWCaptureWindowList.
     private static let ignoreGlobalClipShape: UInt32 = 1 << 11

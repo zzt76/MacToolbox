@@ -327,6 +327,81 @@ import Testing
         #expect(SwitcherLogic.actions(for: tile(window: 5, more: 3)).isEmpty)
     }
 
+    func tabTiles(window id: CGWindowID, count: Int, front: Int) -> [PreviewTile] {
+        let tabs = (0..<count).map { TabInfo(title: "\($0)", isSelected: $0 == front) }
+        let window = WindowInfo(id: id, pid: 1, title: "w", frame: CGRect(x: 0, y: 0, width: 800, height: 500),
+                                isOnScreen: true, tabs: tabs)
+        return (0..<count).map { PreviewTile(window: window, tabIndex: $0, title: "\($0)", picture: id, isFrontTab: $0 == front) }
+    }
+
+    @Test func oneWindowWithTabsGoesToTheNextTab() {
+        // One window, tabs 0 1 2 with 0 in front. Before the tabs were
+        // found, a quick press or extra steps all stayed on that window.
+        let tiles = tabTiles(window: 7, count: 3, front: 0)
+        let only = tile(window: 7)
+        #expect(SwitcherLogic.selectionWithTabs(tiles: tiles, current: 0, backward: false,
+                                                moved: false, steps: 0, windowsBefore: 1, chosen: only) == 1)
+        // Two presses of ` go two tabs along, Shift goes back.
+        #expect(SwitcherLogic.selectionWithTabs(tiles: tiles, current: 0, backward: false,
+                                                moved: true, steps: 1, windowsBefore: 1, chosen: only) == 2)
+        #expect(SwitcherLogic.selectionWithTabs(tiles: tiles, current: 0, backward: true,
+                                                moved: false, steps: 0, windowsBefore: 1, chosen: only) == 2)
+    }
+
+    @Test func severalWindowsKeepTheChosenWindow() {
+        let tiles = tabTiles(window: 7, count: 3, front: 1) + [tile(window: 8)]
+        #expect(SwitcherLogic.selectionWithTabs(tiles: tiles, current: 1, backward: false,
+                                                moved: true, steps: 1, windowsBefore: 2, chosen: tile(window: 8)) == 3)
+        // Stepped back to the front window: its front tab.
+        #expect(SwitcherLogic.selectionWithTabs(tiles: tiles, current: 1, backward: false,
+                                                moved: true, steps: 2, windowsBefore: 2, chosen: tile(window: 7)) == 1)
+    }
+
+    func entry(_ id: CGWindowID, onScreen: Bool, frame: CGRect) -> [String: Any] {
+        [kCGWindowNumber as String: NSNumber(value: id), kCGWindowOwnerPID as String: NSNumber(value: 1),
+         kCGWindowLayer as String: NSNumber(value: 0), kCGWindowName as String: "zsh",
+         kCGWindowIsOnscreen as String: NSNumber(value: onScreen),
+         kCGWindowBounds as String: frame.dictionaryRepresentation as NSDictionary]
+    }
+
+    @Test func windowsInFrontComeFirst() {
+        // As macOS listed VS Code after switching to its second window: the
+        // full list still had the old front window first.
+        let frame = CGRect(x: 0, y: 33, width: 1445, height: 949)
+        let all = [entry(3087, onScreen: true, frame: frame), entry(3086, onScreen: true, frame: frame),
+                   entry(3090, onScreen: false, frame: frame)]
+        let shown = [entry(3086, onScreen: true, frame: frame), entry(3087, onScreen: true, frame: frame)]
+        let list = DockPreviewLogic.frontToBack(all: all, onScreen: shown)
+        #expect(DockPreviewLogic.windows(from: list, pid: 1).map(\.id) == [3086, 3087, 3090])
+    }
+
+    @Test func terminalTabsDontHideTheFrontWindow() {
+        // As Terminal listed them after switching to its first tab: two
+        // hidden tabs first, then the tab in front, then another window.
+        let frame = CGRect(x: 326, y: 265, width: 860, height: 535)
+        let other = CGRect(x: 297, y: 236, width: 860, height: 499)
+        let all = [entry(5622, onScreen: false, frame: frame), entry(5620, onScreen: false, frame: frame),
+                   entry(5618, onScreen: true, frame: frame), entry(5615, onScreen: true, frame: other)]
+        let shown = [entry(5618, onScreen: true, frame: frame), entry(5615, onScreen: true, frame: other)]
+        var windows = DockPreviewLogic.windows(from: DockPreviewLogic.frontToBack(all: all, onScreen: shown), pid: 1)
+        #expect(windows.map(\.id) == [5618, 5615, 5622, 5620])
+        windows[0].tabs = (0..<3).map { TabInfo(title: "~ — -zsh", isSelected: $0 == 0) }
+        let groups = TabLogic.arrange(TabLogic.groups(windows, accessible: [5618, 5615], maxTiles: 12)).groups
+        #expect(groups.map(\.window.id) == [5618, 5615])
+        let current = SwitcherLogic.current(in: groups)
+        #expect(current == 0)
+        // Next is the second tab, not where you are.
+        #expect(SwitcherLogic.firstSelection(count: 4, current: current, backward: false) == 1)
+    }
+
+    @Test func quickPressWaitsOnlyWhenItWouldChangeNothing() {
+        #expect(SwitcherLogic.shouldWaitForTabs(tabsPending: true, selection: 0, current: 0))
+        #expect(!SwitcherLogic.shouldWaitForTabs(tabsPending: true, selection: 1, current: 0))
+        #expect(!SwitcherLogic.shouldWaitForTabs(tabsPending: false, selection: 0, current: 0))
+        // No window in front, such as when all are minimized: switch at once.
+        #expect(!SwitcherLogic.shouldWaitForTabs(tabsPending: true, selection: 0, current: nil))
+    }
+
     @Test func minimizeKey() {
         var keys = SwitcherKeys()
         keys.appsOn = true

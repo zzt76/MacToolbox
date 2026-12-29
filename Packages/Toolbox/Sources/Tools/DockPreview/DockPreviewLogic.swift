@@ -105,6 +105,13 @@ enum DockPreviewLogic {
         windows(from: list) { $0 == pid }
     }
 
+    /// The windows on screen, in their own list's front-to-back order,
+    /// then the others from the full list.
+    static func frontToBack(all: [[String: Any]], onScreen: [[String: Any]]) -> [[String: Any]] {
+        let shown = Set(onScreen.compactMap { number($0[kCGWindowNumber as String])?.uint32Value })
+        return onScreen + all.filter { !shown.contains(number($0[kCGWindowNumber as String])?.uint32Value ?? 0) }
+    }
+
     /// The same, for every app whose process `includes` accepts.
     static func windows(from list: [[String: Any]], includes: (pid_t) -> Bool) -> [WindowInfo] {
         list.compactMap { info -> WindowInfo? in

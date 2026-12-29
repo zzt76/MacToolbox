@@ -10,9 +10,12 @@ permissions:
 
 jobs:
   check:
-    runs-on: macos-latest
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+      # The panels use macOS 26's Liquid Glass, which needs its SDK.
+      - name: Use the newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Test

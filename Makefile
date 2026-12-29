@@ -18,7 +18,7 @@ COMMIT       := $(shell git rev-parse --short HEAD 2>/dev/null || echo none)$(sh
 # Use Xcode even if xcode-select still points at the Command Line Tools.
 export DEVELOPER_DIR ?= $(shell xcode-select -p | grep -q Xcode && xcode-select -p || echo /Applications/Xcode.app/Contents/Developer)
 
-.PHONY: help project build test run install uninstall status clean release
+.PHONY: help project build test run install uninstall status clean release publish
 
 help:
 	@echo "make test       Run the tests. Changes nothing on the Mac"
@@ -28,7 +28,8 @@ help:
 	@echo "make status     Show which copies exist, which run, and their versions"
 	@echo "make uninstall  Remove the app and its Finder extension. Settings are kept"
 	@echo "make project    Make $(APP).xcodeproj, to work in Xcode"
-	@echo "make release    Build a zip to put on GitHub, signed without your Apple team"
+	@echo "make release    Build the zip for GitHub Releases into build/release, signed without your Apple team"
+	@echo "make publish    Release the version in Config/Base.xcconfig on GitHub: tags it, and GitHub builds it"
 
 # Your own settings, made once: a place for your Apple team.
 Config/Local.xcconfig:
@@ -95,6 +96,18 @@ release: project
 	  ditto -c -k --sequesterRsrc --keepParent "$(RELEASE_APP)" "$(RELEASE_DIR)/$$name" && \
 	  (cd "$(RELEASE_DIR)" && shasum -a 256 "$$name" > "$$name.sha256") && \
 	  echo "Made $(RELEASE_DIR)/$$name (build $(BUILD_NUMBER), $(COMMIT))" && cat "$(RELEASE_DIR)/$$name.sha256"
+
+# Publishes the version in Config/Base.xcconfig: tags it and pushes the tag.
+# GitHub then builds, tests and releases it (.github/workflows/release.yml).
+publish:
+	@git diff --quiet HEAD || { echo "Commit first."; exit 1; }
+	@git fetch -q origin
+	@[ "$$(git rev-parse HEAD)" = "$$(git rev-parse '@{upstream}')" ] || { echo "Push main first, so GitHub has this commit."; exit 1; }
+	@version=$$(sed -n 's/^MARKETING_VERSION = //p' Config/Base.xcconfig); \
+	  if git rev-parse -q --verify "refs/tags/v$$version" >/dev/null; then \
+	    echo "v$$version is already released. Raise MARKETING_VERSION in Config/Base.xcconfig first."; exit 1; fi; \
+	  git tag -a "v$$version" -m "MacToolbox $$version" && git push -q origin "v$$version" && \
+	  echo "Pushed v$$version. GitHub is building it: see the Actions tab, then Releases."
 
 clean:
 	rm -rf "$(BUILD)" Packages/Toolbox/.build "$(APP).xcodeproj"

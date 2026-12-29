@@ -38,11 +38,10 @@
 Fix what's wrong, and note what can't be fixed in the tool's page.
 
 ### 2. Publish
-Ready: the README has a hobby-project notice and install steps, `make release` builds an ad hoc–signed zip with a checksum (checked: no team ID, name, email or home-folder paths inside), and the Finder link token is made per Mac instead of being built in. With the user's go-ahead:
-- Decide on the commit email: it's public once pushed. GitHub's noreply address can replace it, which rewrites history.
+Pushed to GitHub as a fresh history under the AGPL v3. `make publish` releases a version: GitHub's release workflow builds an ad hoc–signed zip with a checksum (checked locally: no team ID, name, email or home-folder paths inside). Next:
+- See that the check and release workflows pass on GitHub's `macos-26` runner.
 - Put screenshots in the README.
-- Commit, push, and see that the GitHub check (`.github/workflows/check.yml`) passes.
-- `make release`, tag `v0.1.0`, and upload the zip and `.sha256` to a GitHub Release (web page, or `gh release create` once `gh` is installed). Try the download on a Mac that never had a build: Open Anyway, permissions, the Finder extension turning on.
+- Try the download on a Mac that never had a build: Open Anyway, permissions, the Finder extension turning on.
 
 ## Tool ideas
 

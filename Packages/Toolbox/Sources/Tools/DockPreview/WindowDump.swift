@@ -9,7 +9,7 @@ import ToolKit
 public enum WindowDump {
     @MainActor
     public static func wanted(_ arguments: [String]) -> Bool {
-        arguments.contains("--dump-windows") || arguments.contains("--capture-test")
+        arguments.contains("--dump-windows") || arguments.contains("--capture-test") || arguments.contains("--tab-test") || arguments.contains("--focus-test")
     }
 
     /// `--capture-test <file>`: pictures every window with `PrivateCapture`
@@ -44,8 +44,100 @@ public enum WindowDump {
         try? await Task.sleep(nanoseconds: 3_000_000_000)
     }
 
+    /// `--tab-test <file> <bundle id>...`: in each app's front window,
+    /// presses the next tab as the switcher does, then reads back which tab
+    /// the app says is in front, a few times, and goes back to the first tab.
+    @MainActor
+    private static func tabTest(file: URL, bundleIDs: [String]) async {
+        var out = ""
+        func state(_ pid: pid_t, _ id: CGWindowID) -> String {
+            let bar = WindowFinder.searchTabBars(of: pid, windows: [id]).bars[id]
+            let list = CGWindowListCopyWindowInfo([.optionIncludingWindow], id) as? [[String: Any]] ?? []
+            let cgTitle = list.first?[kCGWindowName as String] as? String ?? "?"
+            let marks = bar?.tabs.enumerated().map { "\($0.offset)\($0.element.isSelected ? "*" : "")" }.joined(separator: " ") ?? "no bar"
+            return "selected [\(marks)] window title \"\(cgTitle.prefix(50))\""
+        }
+        for bundleID in bundleIDs {
+            guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first,
+                  let window = WindowFinder.windows(of: app.processIdentifier).first(where: \.isOnScreen) else {
+                out += "\n=== \(bundleID): no window\n"
+                continue
+            }
+            let pid = app.processIdentifier
+            out += "\n=== \(bundleID) window \(window.id)\n"
+            guard let bar = WindowFinder.searchTabBars(of: pid, windows: [window.id]).bars[window.id] else {
+                out += "no tab bar\n"
+                continue
+            }
+            let first = bar.tabs.firstIndex(where: \.isSelected) ?? 0
+            let next = (first + 1) % bar.tabs.count
+            out += "before: \(state(pid, window.id))\n"
+            AXUIElementPerformAction(bar.buttons[next], kAXPressAction as CFString)
+            out += "pressed \(next)\n"
+            for wait in [0.05, 0.2, 0.5, 1.0] {
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+                out += "after \(wait)s more: \(state(pid, window.id))\n"
+            }
+            // The same window object again, as the switcher would read it next time.
+            if let again = WindowFinder.searchTabBars(of: pid, windows: [window.id]).bars[window.id] {
+                AXUIElementPerformAction(again.buttons[first], kAXPressAction as CFString)
+                out += "pressed \(first) to go back\n"
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                out += "back: \(state(pid, window.id))\n"
+            }
+        }
+        try? out.write(to: file, atomically: true, encoding: .utf8)
+    }
+
+    /// `--focus-test <file> <bundle id>`: brings the app's second window
+    /// forward as the switcher does, reads which window ends up in front,
+    /// then brings the first one back.
+    @MainActor
+    private static func focusTest(file: URL, bundleID: String) async {
+        var out = ""
+        func state(_ pid: pid_t) -> String {
+            let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "?"
+            let order = WindowFinder.windows(of: pid).filter(\.isOnScreen).map(\.id)
+            let app = AXUIElementCreateApplication(pid)
+            var focused: CFTypeRef?
+            AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &focused)
+            var main: CFTypeRef?
+            AXUIElementCopyAttributeValue(app, kAXMainWindowAttribute as CFString, &main)
+            let f = focused.flatMap { AX.windowID($0 as! AXUIElement) }.map(String.init) ?? "-"
+            let m = main.flatMap { AX.windowID($0 as! AXUIElement) }.map(String.init) ?? "-"
+            let visible = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? [])
+                .filter { ($0[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid && ($0[kCGWindowLayer as String] as? NSNumber)?.intValue == 0 }
+                .compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value }
+            return "front app \(front), switcher order \(order), on-screen-only order \(visible), focused \(f), main \(m)"
+        }
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first else { return }
+        let pid = app.processIdentifier
+        let windows = WindowFinder.windows(of: pid).filter(\.isOnScreen)
+        out += "before: \(state(pid))\n"
+        guard windows.count >= 2 else {
+            try? (out + "fewer than 2 windows on screen\n").write(to: file, atomically: true, encoding: .utf8)
+            return
+        }
+        WindowFinder.focus(windows[1])
+        out += "focused \(windows[1].id)\n"
+        for wait in [0.1, 0.3, 0.8] {
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            out += "after \(wait)s more: \(state(pid))\n"
+        }
+        WindowFinder.focus(windows[0])
+        try? await Task.sleep(nanoseconds: 800_000_000)
+        out += "back to \(windows[0].id): \(state(pid))\n"
+        try? out.write(to: file, atomically: true, encoding: .utf8)
+    }
+
     @MainActor
     public static func run(arguments: [String]) async {
+        if let flag = arguments.firstIndex(of: "--focus-test"), arguments.count > flag + 2 {
+            return await focusTest(file: URL(fileURLWithPath: arguments[flag + 1]), bundleID: arguments[flag + 2])
+        }
+        if let flag = arguments.firstIndex(of: "--tab-test"), arguments.count > flag + 1 {
+            return await tabTest(file: URL(fileURLWithPath: arguments[flag + 1]), bundleIDs: Array(arguments[(flag + 2)...]))
+        }
         if let flag = arguments.firstIndex(of: "--capture-test"), arguments.count > flag + 1 {
             return await captureTest(file: URL(fileURLWithPath: arguments[flag + 1]))
         }
@@ -114,6 +206,12 @@ public enum WindowDump {
             if let frame = AX.frame(window), let id = AX.windowID(window) {
                 let bars = WindowFinder.searchTabBars(of: pid, windows: [id]).bars
                 out += "tab bar found: \(bars[id]?.tabs.map { "\($0.title)\($0.isSelected ? "*" : "")" } ?? []) in \(ms(found)) (window \(frame))\n"
+                // What each tab button says about being in front.
+                for button in bars[id]?.buttons ?? [] {
+                    let info = AX.values(button, [kAXTitleAttribute, kAXValueAttribute, kAXSelectedAttribute, kAXSubroleAttribute, kAXRoleAttribute])
+                    out += "  tab title=\"\(info[kAXTitleAttribute] as? String ?? "")\" role=\(info[kAXRoleAttribute] as? String ?? "-")/\(info[kAXSubroleAttribute] as? String ?? "-") "
+                        + "value=\(info[kAXValueAttribute].map { "\($0)" } ?? "-") selected=\(info[kAXSelectedAttribute].map { "\($0)" } ?? "-")\n"
+                }
             }
         }
         return out

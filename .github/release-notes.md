@@ -1,0 +1,11 @@
+Small tools for the Mac, in one app: Finder Menu, Mouse Scrolling, Dock Previews, Window Switcher, Auto Quit and Keep Awake.
+
+### Install
+
+1. Download **MacToolbox-{version}.zip** below, open it, and drag **MacToolbox** to Applications.
+2. Open it. It isn't notarized by Apple, so the first time macOS asks: go to **System Settings › Privacy & Security** and click **Open Anyway**.
+3. Turn on the tools you like.
+
+Needs macOS 14 or later on Apple silicon. Updating? macOS asks for permissions again: remove the old MacToolbox entries under Accessibility and Screen Recording, then allow the new one.
+
+SHA-256 of the zip: `{sha256}`

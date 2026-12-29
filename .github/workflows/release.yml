@@ -1,0 +1,41 @@
+name: Release
+
+# `make publish` pushes a tag such as v0.2.0. This builds that version, tests
+# it, and puts it on the Releases page with its checksum.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Check the tag matches the version
+        run: |
+          version=$(sed -n 's/^MARKETING_VERSION = //p' Config/Base.xcconfig)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME doesn't match MARKETING_VERSION $version in Config/Base.xcconfig"
+            exit 1
+          fi
+      - name: Test
+        run: make test
+      - name: Build
+        run: make release
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          zip=build/release/MacToolbox-$version.zip
+          sum=$(cut -d' ' -f1 "$zip.sha256")
+          sed -e "s/{version}/$version/g" -e "s/{sha256}/$sum/g" .github/release-notes.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" "$zip" "$zip.sha256" \
+            --title "MacToolbox $version" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes

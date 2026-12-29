@@ -39,6 +39,10 @@ final class SwitcherController {
     private var selection = 0
     /// The keys have moved the selection since it opened.
     private var moved = false
+    /// Net left or right steps since it opened.
+    private var steps = 0
+    /// A switch waiting for the tabs, as switching now would change nothing.
+    private var commitAfterTabs: DispatchWorkItem?
     private var bars: [CGWindowID: TabBar] = [:]
     private var tabsPending = false
     /// The panel is due and waits only for the tabs.
@@ -180,6 +184,7 @@ final class SwitcherController {
         case .open: break
         case let .step(by):
             moved = true
+            steps += by
             select(SwitcherLogic.wrap(selection, by: by, count: tiles.count))
         case let .vertical(by):
             moved = true
@@ -198,6 +203,7 @@ final class SwitcherController {
         self.mode = mode
         screen = activeScreen()
         moved = false
+        steps = 0
         let current = mode == .apps ? loadApps() : loadWindows(backward: backward)
         arrange()
         // Nothing to switch to, such as Command-` in an app with no windows.
@@ -214,8 +220,7 @@ final class SwitcherController {
     private func loadApps() -> Int? {
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && !$0.isTerminated }
         let pids = Set(apps.map(\.processIdentifier))
-        let list = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        let windows = DockPreviewLogic.windows(from: list, includes: pids.contains)
+        let windows = DockPreviewLogic.windows(from: WindowFinder.windowList(), includes: pids.contains)
         var names: [pid_t: String] = [:]
         icons = [:]
         for app in apps {
@@ -257,7 +262,13 @@ final class SwitcherController {
             guard started == opening, mode == .windows else { return }
             tabsPending = false
             if !bars.isEmpty { useTabs(bars, accessible: accessible, windows: windows, backward: backward) }
-            if isShown || waitingForTabs { present() }
+            if let waiting = commitAfterTabs {
+                waiting.cancel()
+                commitAfterTabs = nil
+                commit()
+            } else if isShown || waitingForTabs {
+                present()
+            }
         }
     }
 
@@ -265,17 +276,13 @@ final class SwitcherController {
         var tabbed = windows
         for index in tabbed.indices { tabbed[index].tabs = bars[tabbed[index].id]?.tabs ?? [] }
         let previous = tiles.indices.contains(selection) ? tiles[selection] : nil
+        let windowsBefore = tiles.count
         self.bars = bars
         groups = TabLogic.arrange(Array(TabLogic.groups(tabbed, accessible: accessible, maxTiles: 12)
             .prefix(PreviewLayout.maxWindows))).groups
         arrange()
-        if !moved || previous == nil {
-            select(SwitcherLogic.firstSelection(count: tiles.count, current: SwitcherLogic.current(in: groups), backward: backward))
-        } else if let previous {
-            // Stay on the window that was chosen, at its front tab.
-            let same = tiles.indices.filter { tiles[$0].window.id == previous.window.id }
-            select(same.first { tiles[$0].isFrontTab || tiles[$0].tabIndex == nil } ?? same.first ?? 0)
-        }
+        select(SwitcherLogic.selectionWithTabs(tiles: tiles, current: SwitcherLogic.current(in: groups), backward: backward,
+                                               moved: moved, steps: steps, windowsBefore: windowsBefore, chosen: previous))
     }
 
     private func arrange() {
@@ -341,6 +348,24 @@ final class SwitcherController {
 
     private func commit() {
         guard let mode, tiles.indices.contains(selection) else { return close() }
+        if mode == .windows, commitAfterTabs == nil,
+           SwitcherLogic.shouldWaitForTabs(tabsPending: tabsPending, selection: selection, current: SwitcherLogic.current(in: groups)) {
+            // Released before the tabs were found, on the window already in
+            // front. Wait for them, without showing the panel, then switch.
+            showing?.cancel()
+            showing = nil
+            waitingForTabs = false
+            let fallback = DispatchWorkItem {
+                MainActor.assumeIsolated {
+                    self.commitAfterTabs = nil
+                    self.tabsPending = false
+                    self.commit()
+                }
+            }
+            commitAfterTabs = fallback
+            DispatchQueue.main.asyncAfter(deadline: .now() + SwitcherLogic.commitTabWait, execute: fallback)
+            return
+        }
         let tile = tiles[selection]
         close()
         switch mode {
@@ -421,6 +446,8 @@ final class SwitcherController {
     private func close(keepKeys: Bool = false) {
         showing?.cancel()
         showing = nil
+        commitAfterTabs?.cancel()
+        commitAfterTabs = nil
         mode = nil
         opening += 1
         tabsPending = false

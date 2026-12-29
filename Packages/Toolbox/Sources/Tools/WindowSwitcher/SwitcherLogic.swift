@@ -217,6 +217,29 @@ enum SwitcherLogic {
         return wrap(current, by: backward ? -1 : 1, count: count)
     }
 
+    /// Where Command-` lands once the tabs are found. Until then it knew only
+    /// windows, so with a single window the steps taken went nowhere: they
+    /// count on the tabs instead. With more windows it stays on the window
+    /// chosen, at its front tab.
+    static func selectionWithTabs(tiles: [PreviewTile], current: Int?, backward: Bool,
+                                  moved: Bool, steps: Int, windowsBefore: Int, chosen: PreviewTile?) -> Int {
+        let first = firstSelection(count: tiles.count, current: current, backward: backward)
+        guard moved, let chosen else { return first }
+        if windowsBefore <= 1 { return wrap(first, by: steps, count: tiles.count) }
+        let same = tiles.indices.filter { tiles[$0].window.id == chosen.window.id }
+        return same.first { tiles[$0].isFrontTab || tiles[$0].tabIndex == nil } ?? same.first ?? first
+    }
+
+    /// Switching now would change nothing: the window chosen is the one in
+    /// front, and its tabs may still give somewhere to go.
+    static func shouldWaitForTabs(tabsPending: Bool, selection: Int, current: Int?) -> Bool {
+        tabsPending && current == selection
+    }
+
+    /// Longest a quick Command-` waits for the tabs when switching now would
+    /// change nothing.
+    static let commitTabWait = 0.5
+
     struct Position: Equatable {
         let row: Int
         let column: Int

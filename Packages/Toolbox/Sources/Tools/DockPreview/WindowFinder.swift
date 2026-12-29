@@ -6,18 +6,27 @@ import ToolKit
 /// Finds an app's windows, takes pictures of them, and brings one to the front.
 enum WindowFinder {
     static func windows(of pid: pid_t) -> [WindowInfo] {
-        let options: CGWindowListOption = [.optionAll, .excludeDesktopElements]
-        let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
-        return DockPreviewLogic.windows(from: list, pid: pid)
+        DockPreviewLogic.windows(from: windowList(), pid: pid)
+    }
+
+    /// Every window, front to back: those on screen in the order macOS
+    /// stacks them, then the rest. The full list alone isn't in that order:
+    /// after switching windows it can still list the old front one first.
+    static func windowList() -> [[String: Any]] {
+        let all = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let shown = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return DockPreviewLogic.frontToBack(all: all, onScreen: shown)
     }
 
     /// Pictures of the windows, sized for tiles of the given size. Windows
     /// that can't be captured are left out. Needs the Screen Recording
     /// permission.
     ///
-    /// Takes them straight from the window server, which doesn't show
-    /// macOS's screen recording indicator. ScreenCaptureKit, which does, is
-    /// only the fallback for a macOS where that stops working.
+    /// Takes them straight from the window server: about 9 ms a window.
+    /// ScreenCaptureKit is only the fallback for a macOS where that stops
+    /// working. Both turn on macOS's screen recording indicator (on macOS 27
+    /// the window server's call goes through the same service), so callers
+    /// take pictures only while a panel is open.
     static func thumbnails(for wanted: Set<CGWindowID>, tile: CGSize) async -> [CGWindowID: CGImage] {
         guard !wanted.isEmpty, CGPreflightScreenCaptureAccess() else { return [:] }
         if PrivateCapture.isAvailable {
