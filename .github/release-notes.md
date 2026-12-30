@@ -1,5 +1,10 @@
 Small tools for the Mac, in one app: Finder Menu, Mouse Scrolling, Dock Previews, Window Switcher, Auto Quit, Keep Awake and, on macOS 27.3 and later, Access Notice.
 
+### What's new
+
+- **Access Notice**, a new tool for macOS 27.3 and later: hide the “Accessing keyboard and mouse” notice from the menu bar, for MacToolbox, the apps you choose, or all apps. Based on [Disbar](https://github.com/stuible/disbar) by Josh Stuible.
+- **Finder Menu** opens faster.
+
 ### Install
 
 1. Download **MacToolbox-{version}.zip** below, open it, and drag **MacToolbox** to Applications.

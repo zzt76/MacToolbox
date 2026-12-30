@@ -16,7 +16,7 @@ It runs in the background with a menu bar icon, so tools keep working after the 
 | `make uninstall` | Removes the app and its Finder extension. Settings are kept |
 | `make project` | Makes `MacToolbox.xcodeproj` from `project.yml`, to work in Xcode |
 | `make release` | Builds the download into `build/release/`: a zip signed ad hoc (no team ID inside) and its checksum. Only from committed code |
-| `make publish` | Tags the version in `Config/Base.xcconfig` and pushes the tag. `.github/workflows/release.yml` then builds, tests and publishes it on GitHub, with notes from `.github/release-notes.md`. Publishes: ask first |
+| `make publish` | Tags the version in `Config/Base.xcconfig` and pushes the tag. `.github/workflows/release.yml` then builds, tests and publishes it on GitHub, with notes from `.github/release-notes.md` (rewrite its "What's new" for each version). Publishes: ask first |
 
 Run `make test` and `make build` before saying something works. `make install` doesn't restart Finder, but replaces the running app.
 

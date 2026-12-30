@@ -3,7 +3,7 @@
 // `make project` creates and git ignores.
 
 BUNDLE_PREFIX = io.github.zzt76
-MARKETING_VERSION = 0.1.0
+MARKETING_VERSION = 0.2.0
 // `make build` replaces these with the date and time and the git commit, so
 // every build can be told apart. Builds from Xcode keep these.
 CURRENT_PROJECT_VERSION = 1
