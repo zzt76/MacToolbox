@@ -88,11 +88,18 @@ install() {
         rm -rf "$OLD_DEST"
     fi
 
+    # The extension must be off while it's registered. If it's on, both
+    # commands below make Finder load it, and every menu item shows twice.
+    # Forgetting it stops the helper that runs now.
+    extension_id=$(plist "$new/$EXTENSION" CFBundleIdentifier)
+    pluginkit -e ignore -i "$extension_id" 2>/dev/null || true
+    forget "$dest"
+
     rm -rf "$dest"
     ditto "$new" "$dest"
     "$LSREGISTER" -f "$dest"
     pluginkit -a "$dest/$EXTENSION"
-    pluginkit -e use -i "$(plist "$dest/$EXTENSION" CFBundleIdentifier)"
+    pluginkit -e use -i "$extension_id"
     open "$dest"
 
     if [ "$before" = "none" ]; then
