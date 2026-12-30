@@ -22,8 +22,8 @@ Works on macOS 14 or later, on Apple silicon.
 
 ## Install
 
-1. Download `MacToolbox-<version>.zip` from [Releases](../../releases), open it, and drag **MacToolbox** to Applications.
-2. Open it. It isn't notarized by Apple, so the first time macOS asks: go to **System Settings › Privacy & Security** and click **Open Anyway**.
+1. Download `MacToolbox-<version>.dmg` from [Releases](../../releases), open it, and drag **MacToolbox** onto the Applications folder next to it.
+2. Open MacToolbox from Applications. It isn't notarized by Apple, so the first time macOS asks: go to **System Settings › Privacy & Security** and click **Open Anyway**.
 3. Turn on the tools you like. Each page says which permissions it needs.
 
 After an update, macOS asks for permissions again: remove the old MacToolbox entries under Accessibility and Screen Recording, then allow the new one.

@@ -40,7 +40,7 @@
 Fix what's wrong, and note what can't be fixed in the tool's page.
 
 ### 2. Publish
-Pushed to GitHub as a fresh history under the AGPL v3. `make publish` releases a version: GitHub's release workflow builds an ad hoc–signed zip with a checksum (checked locally: no team ID, name, email or home-folder paths inside). Next:
+Pushed to GitHub as a fresh history under the AGPL v3. `make publish` releases a version: GitHub's release workflow builds an ad hoc–signed disk image with a checksum (GitHub's build has no team ID, name, email or home-folder paths inside). Next:
 - See that the check and release workflows pass on GitHub's `macos-26` runner.
 - Put screenshots in the README.
 - Try the download on a Mac that never had a build: Open Anyway, permissions, the Finder extension turning on.

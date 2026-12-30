@@ -28,7 +28,7 @@ help:
 	@echo "make status     Show which copies exist, which run, and their versions"
 	@echo "make uninstall  Remove the app and its Finder extension. Settings are kept"
 	@echo "make project    Make $(APP).xcodeproj, to work in Xcode"
-	@echo "make release    Build the zip for GitHub Releases into build/release, signed without your Apple team"
+	@echo "make release    Build the disk image for GitHub Releases into build/release, signed without your Apple team"
 	@echo "make publish    Release the version in Config/Base.xcconfig on GitHub: tags it, and GitHub builds it"
 
 # Your own settings, made once: a place for your Apple team.
@@ -92,8 +92,8 @@ release: project
 	@codesign -dv "$(RELEASE_APP)" 2>&1 | grep -q 'TeamIdentifier=not set' || { echo "Signed with a team. Stopping."; exit 1; }
 	@mkdir -p "$(RELEASE_DIR)"
 	@version=$$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$(RELEASE_APP)/Contents/Info.plist"); \
-	  name="$(APP)-$$version.zip"; \
-	  ditto -c -k --sequesterRsrc --keepParent "$(RELEASE_APP)" "$(RELEASE_DIR)/$$name" && \
+	  name="$(APP)-$$version.dmg"; \
+	  scripts/dmg.sh "$(RELEASE_APP)" "$(RELEASE_DIR)/$$name" && \
 	  (cd "$(RELEASE_DIR)" && shasum -a 256 "$$name" > "$$name.sha256") && \
 	  echo "Made $(RELEASE_DIR)/$$name (build $(BUILD_NUMBER), $(COMMIT))" && cat "$(RELEASE_DIR)/$$name.sha256"
 

@@ -34,8 +34,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=${GITHUB_REF_NAME#v}
-          zip=build/release/MacToolbox-$version.zip
-          sum=$(cut -d' ' -f1 "$zip.sha256")
+          image=build/release/MacToolbox-$version.dmg
+          sum=$(cut -d' ' -f1 "$image.sha256")
           sed -e "s/{version}/$version/g" -e "s/{sha256}/$sum/g" .github/release-notes.md > "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" "$zip" "$zip.sha256" \
+          gh release create "$GITHUB_REF_NAME" "$image" "$image.sha256" \
             --title "MacToolbox $version" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes
