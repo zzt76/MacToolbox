@@ -21,6 +21,15 @@ final class FinderMenu: FIFinderSync {
         DistributedNotificationCenter.default().addObserver(
             self, selector: #selector(updateFolders),
             name: Notification.Name(MenuSettings.changedNotification), object: nil)
+        // The first lookup of an app and its icon is slow, so do it before the first menu.
+        DispatchQueue.main.async { [weak self] in self?.warmUp() }
+    }
+
+    private func warmUp() {
+        let settings = self.settings
+        guard settings.showIcons else { return }
+        for entry in settings.entries where entry.enabled { _ = icon(for: entry) }
+        _ = NSPasteboard.general.types
     }
 
     private var settings: MenuSettings { MenuSettings.load() ?? .defaults }
@@ -86,9 +95,7 @@ final class FinderMenu: FIFinderSync {
         }
         guard let id = entry.bundleID,
               let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return nil }
-        let icon = NSWorkspace.shared.icon(forFile: url.path)
-        icon.size = NSSize(width: 16, height: 16)
-        return icon
+        return MenuIcon.app(at: url)
     }
 
     private func clipboardState() -> MenuPlan.Clipboard {

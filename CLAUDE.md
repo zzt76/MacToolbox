@@ -64,6 +64,7 @@ Run `make test` and `make build` before saying something works. `make install` d
 - Without a team in `Config/Local.xcconfig`, builds are signed ad hoc and macOS forgets permissions after each build. Remove the old entry in System Settings and allow again.
 - After changing signing settings, run `make clean` first. Otherwise Xcode keeps the old signature on the cached extension and the build fails with "Embedded binary is not signed with the same certificate".
 - The extension must stay sandboxed or macOS won't load it. It has read-only access to files, so anything that changes files belongs in the app.
+- Everything in the Finder menu is packed up and sent to Finder each time it opens. Give items small images from `MenuIcon`, never `NSWorkspace`'s icon itself: that holds every size up to 1024 pixels and takes about 50 ms to pack.
 - Finder returns a copy of the clicked menu item. Rely only on its `tag`, not `representedObject`.
 - The extension sends work to the app as a `mactoolbox://` link. Any web page can open such a link, so keep the token check in `Request`. The app makes a random token per Mac at launch, in `~/Library/Application Support/MacToolbox/link-token`, and the extension reads it there. Don't build a token into the app: a downloaded copy would give it to everyone.
 - `NSHomeDirectory()` in the extension is its sandbox container. Use `MenuSettings.fileURL` for the real location.
