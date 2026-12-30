@@ -3,7 +3,7 @@
 A native macOS app holding many small tools, each with its own page. Mac only, Apple silicon, macOS 14 or later, Swift and SwiftUI.
 It runs in the background with a menu bar icon, so tools keep working after the window closes.
 
-**Current state:** six tools (Finder Menu, Mouse Scrolling, Dock Previews, Window Switcher, Auto Quit, Keep Awake) build and pass their tests. Window Switcher hasn't been tried by hand yet. `docs/PLAN.md` has the next steps. Update it when a step is done.
+**Current state:** seven tools (Finder Menu, Mouse Scrolling, Dock Previews, Window Switcher, Auto Quit, Keep Awake, Access Notice) build and pass their tests. Window Switcher and Access Notice haven't been tried by hand yet. `docs/PLAN.md` has the next steps. Update it when a step is done.
 
 ## Commands
 
@@ -78,6 +78,9 @@ Run `make test` and `make build` before saying something works. `make install` d
 - The switcher never waits before switching: the window list comes first and takes milliseconds, so a quick press switches at once. Pictures and Command-`'s tabs fill in later. The one exception: a quick Command-` that would land on the window already in front (one window with tabs, found later) waits up to `SwitcherLogic.commitTabWait` for the tabs, then goes to the next tab (`selectionWithTabs`). Both panels take pictures only while they're shown, never in the background or on a quick press, because every picture turns on macOS's screen recording indicator for several seconds. They open with the last pictures (`WindowPictures`) and swap in new ones. It opens on the screen with the front app's front window (else the pointer's), chosen once per opening. Auto size picks the biggest cards that fit, so more windows add rows (`SwitcherLogic.autoLayout`).
 - Window pictures come from the window server through `PrivateCapture` (`CGSHWCaptureWindowList`, not in public headers, as other switchers use): about 9 ms a window. If it's missing or returns nothing, `WindowFinder.thumbnails` falls back to ScreenCaptureKit. Both need Screen Recording, and on macOS 27 both turn on the screen recording indicator: the private call goes through `replayd` too. To see it, run `/usr/bin/log show --last 5m --predicate 'process == "ControlCenter" AND category == "sensor-indicators"'`. `--capture-test <file>` (quit MacToolbox, then `open -n -a MacToolbox --args --capture-test <file>`) times the private capture.
 - On macOS 26 and later the panels use Liquid Glass over a frosted layer. Glass alone barely blurs what's behind it, and the Dock's name label, which Dock Previews covers, showed through. Check with `#available`, since the app still runs on macOS 14.
+- Access Notice hides macOS 27.3's "Accessing keyboard and mouse" Live Activity and the icon that replaces it. `AccessIndicator/Disbar` holds code ported from Disbar 1.7.3 (MIT): keep the header on each file and `App/ThirdPartyLicenses.txt`, which the About window shows. Its timings and retries come from how MenuBarAgent behaves, so don't simplify them without testing on a real menu bar. The tool isn't listed on older macOS.
+- Access Notice changes settings outside the app, saves the originals first (`access-indicator.original…`), and puts them back when switched off or by `make uninstall` (`--put-back-notice`). Quitting leaves the notice hidden. While it's on, it runs `/usr/bin/log stream` to see a new icon in time.
+- `AXUIElementSetMessagingTimeout` on the system-wide element applies to the whole app. Only `AX.limitWaiting` may call it: Disbar's 0.2 s there would break the other tools.
 - In Swift Testing, `#expect` can't wrap a mutating call or a nested `#require`. Store the value first.
 
 To see whether the extension is loaded: `pluginkit -m -i io.github.zzt76.MacToolbox.FinderMenu` (`+` means on).

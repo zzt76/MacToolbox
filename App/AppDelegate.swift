@@ -25,7 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self, andSelector: #selector(handleLink(_:reply:)),
             forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
         if AppDelegate.launchedAtLogin() { openedQuietly = true }
-        if !WindowDump.wanted(CommandLine.arguments) { handOffTarget = SingleCopy.check() }
+        let isReport = WindowDump.wanted(CommandLine.arguments) || AccessIndicatorTool.wantsPutBack(CommandLine.arguments)
+        if !isReport { handOffTarget = SingleCopy.check() }
         // A busy app can't stall MacToolbox for long. The default is 6 seconds.
         AX.limitWaiting(seconds: 1)
     }
@@ -38,6 +39,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 // Nothing to save, and a normal quit can stall this early in launch.
                 exit(0)
             }
+            return
+        }
+        // `make uninstall` puts macOS's own settings back before removing the app.
+        if AccessIndicatorTool.wantsPutBack(CommandLine.arguments) {
+            Task { exit(await AccessIndicatorTool.putBackForUninstall() ? 0 : 1) }
             return
         }
         if let target = handOffTarget {
@@ -129,7 +135,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc func showAbout() {
         NSApp.activate()
-        NSApp.orderFrontStandardAboutPanel(options: [.applicationVersion: AppVersion.current.details])
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationVersion: AppVersion.current.details,
+            .credits: AppDelegate.thirdPartyLicenses,
+        ])
+    }
+
+    /// Licenses of code from other projects, which must come with the app.
+    private static var thirdPartyLicenses: NSAttributedString {
+        let text = Bundle.main.url(forResource: "ThirdPartyLicenses", withExtension: "txt")
+            .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        return NSAttributedString(string: text, attributes: [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.secondaryLabelColor,
+        ])
     }
 
     @objc func showMainWindow() {

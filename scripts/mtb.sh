@@ -102,9 +102,26 @@ install() {
     fi
 }
 
+# Whether Access Notice still has macOS settings to put back.
+notice_changed() { defaults read "$1" 2>/dev/null | grep -q '"access-indicator\.original'; }
+
+# Only the app itself may change those settings, so it has to do this.
+put_back_notice() {
+    [ -d "$1" ] || return 0
+    id=$(plist "$1" CFBundleIdentifier) || return 0
+    notice_changed "$id" || return 0
+    echo "Putting back macOS's keyboard and mouse notice"
+    open -W -n -a "$1" --args --put-back-notice || true
+    if notice_changed "$id"; then
+        echo "That didn't work. Open $APP, turn Access Notice off, then run this again." >&2
+        exit 1
+    fi
+}
+
 uninstall() {
     dest=$1
     quit_running
+    put_back_notice "$dest"
     forget "$dest"
     rm -rf "$dest"
     echo "Removed $dest. Settings stay in ~/Library/Application Support/$APP and the app's defaults."

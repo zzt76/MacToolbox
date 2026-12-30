@@ -21,6 +21,7 @@
 - Signing with the user's Personal Team, set in `Config/Local.xcconfig`, so permissions last between builds.
 - Tools: Finder Menu (moved over), Mouse Scrolling, Dock Previews, Auto Quit, Keep Awake. Their rules have tests. None has been tried by hand yet.
 - Window Switcher: Command-Tab through apps and Command-` through the current app's windows and tabs, with pictures, the Windows way: cards with the icon and title above each picture, sized to the window, in balanced rows on glass. A quick press switches without the panel. Auto size, buttons on each card (quit, close, minimize, full screen), and a light, dark or system theme. Dock Previews now covers the Dock's name label. Panels use Liquid Glass on macOS 26 and later, and tools have System Settings–style icons. Speedups: pictures are kept and shown at once and taken only while a panel is open (each one lights the screen recording indicator), the tab search runs off the main thread, the hovered Dock icon is read in one request, trackpad touches are read less often, and closed windows free their views.
+- Access Notice: hides macOS 27.3's keyboard and mouse notice, for MacToolbox and chosen apps or for all apps. Built on Disbar's code (MIT).
 - Versions and single copy: builds are stamped with date, time and commit; `make install` upgrades in place and `make status` shows every copy; only one copy runs. Fixed a hang when quitting from a queued block, which froze the menu bar.
 
 ## Next steps
@@ -33,6 +34,7 @@
 - Dock Previews: the panel appears above the icon after the delay, covering the Dock's name label, follows the pointer from icon to icon, stays while moving up into it, closes when leaving, and a click brings that window forward, including a minimized one. Try the Dock on the left and right too. Tabs: each window with tabs gets its own row with a tile per tab. A Finder or Terminal window with three tabs shows three pictures, Chrome shows a picture for its front tab only, and clicking a tab switches to it. Acrobat's tabs can't be read.
 - Auto Quit: closing the last Preview window quits Preview, and the last Finder window hides Finder. Check that Acrobat really ends up with no windows: its Home screen may count as one.
 - Keep Awake: `pmset -g assertions` lists "MacToolbox Keep Awake" while it's on, and it turns off at the end time.
+- Access Notice: turn it on, allow both settings files, and the notice goes away and stays away after locking, sleeping and logging in again. Turning it off brings it back. Another app's notice still shows unless it's chosen.
 - The menu bar icon's switches, and Open at Login.
 
 Fix what's wrong, and note what can't be fixed in the tool's page.

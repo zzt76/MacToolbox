@@ -5,7 +5,7 @@ import ToolKit
 @MainActor
 public enum AllTools {
     public static func make() -> [any Tool] {
-        [
+        let tools: [any Tool] = [
             FinderMenuTool(),
             ScrollReverseTool(),
             DockPreviewTool(),
@@ -13,5 +13,7 @@ public enum AllTools {
             AutoQuitTool(),
             KeepAwakeTool(),
         ]
+        // Only macOS 27.3 and later show the notice it hides.
+        return AccessIndicatorTool.isSupported ? tools + [AccessIndicatorTool()] : tools
     }
 }

@@ -1,4 +1,4 @@
-Small tools for the Mac, in one app: Finder Menu, Mouse Scrolling, Dock Previews, Window Switcher, Auto Quit and Keep Awake.
+Small tools for the Mac, in one app: Finder Menu, Mouse Scrolling, Dock Previews, Window Switcher, Auto Quit, Keep Awake and, on macOS 27.3 and later, Access Notice.
 
 ### Install
 

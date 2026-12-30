@@ -18,6 +18,8 @@ Works on macOS 14 or later, on Apple silicon.
 
 **Keep Awake**: keep the Mac from sleeping for as long as you choose.
 
+**Access Notice** (macOS 27.3 and later): hide the “Accessing keyboard and mouse” notice from the menu bar, for MacToolbox, the apps you choose, or all apps. Based on [Disbar](https://github.com/stuible/disbar).
+
 ## Install
 
 1. Download `MacToolbox-<version>.zip` from [Releases](../../releases), open it, and drag **MacToolbox** to Applications.
@@ -31,6 +33,8 @@ After an update, macOS asks for permissions again: remove the old MacToolbox ent
 - While Window Switcher is on, it takes over Command-Tab and Command-`. Turn it off or quit the app and macOS's own switcher is back.
 - Window pictures need the Screen Recording permission, so macOS shows its recording icon in the menu bar for a moment when a panel opens. Nothing is recorded or saved.
 - Finder Menu never overwrites or deletes files: if a name is taken, the new item becomes `name 2`. It doesn't appear in iCloud Drive, Dropbox, OneDrive or Google Drive folders.
+
+- Access Notice asks for access to two macOS settings files and changes only what hides the notice. It stays hidden while MacToolbox is closed, so turn the tool off before you delete the app.
 
 ## Build it yourself
 
@@ -46,6 +50,10 @@ This builds the app, replaces the copy in `/Applications` and opens it. `make te
 The first build makes `Config/Local.xcconfig`, which isn't committed. Put your Apple team ID there so macOS remembers permissions between builds. The code is in `App`, `FinderExtension` and `Packages/Toolbox`, one folder per tool; `CLAUDE.md` explains how to add one.
 
 To release a new version, raise `MARKETING_VERSION` in `Config/Base.xcconfig`, commit and push, then run `make publish`. GitHub builds, tests and publishes it on the Releases page.
+
+## Thanks
+
+Access Notice is built on [Disbar](https://github.com/stuible/disbar) by Josh Stuible, who worked out how to hide the notice reliably. Disbar's code is used, with changes, under the MIT License: see [`App/ThirdPartyLicenses.txt`](App/ThirdPartyLicenses.txt). Disbar in turn credits u/JBMLHHT, @itspdfu, r/MacOSBeta, [NoLive](https://github.com/syscl/NoLive) and [Dimble](https://github.com/fif7y/dimble).
 
 ## License
 
